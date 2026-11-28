@@ -8,10 +8,12 @@ public class CheckersGame {
     private String winner;
     private int startRow;
     private int startCol;
+    private GameRecorder recorder;
 
     public CheckersGame() {
         board = new CheckersBoard();
         validator = new moveValidator();
+        recorder = new GameRecorder();
         
         currentPlayer = "black";
         firstClick = true;
@@ -33,6 +35,8 @@ public class CheckersGame {
             System.out.println("Fail!");
             return false;
         }
+
+        recorder.recordMove(move);
 
         int startRow = move.getStartRow();
         int startCol = move.getStartCol();
@@ -137,6 +141,10 @@ public class CheckersGame {
 
     public CheckersBoard getBoard(){
         return board;
+    }
+
+    public GameRecorder getRecorder(){
+        return recorder;
     }
 
     

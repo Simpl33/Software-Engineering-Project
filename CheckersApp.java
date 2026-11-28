@@ -13,6 +13,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
+import java.io.IOException;
+import javafx.scene.control.Alert;
 
 // This class represents the main application for the Checkers game. 
 // It manages the different views (login, menu, and game) and handles user 
@@ -76,12 +78,19 @@ public class CheckersApp extends Application {
     // layout using a BorderPane.
     private void showGameScreen() {
         CheckersGame game = new CheckersGame();
-        CheckersView view = new CheckersView(game);
+        ComputerPlayer computer = new ComputerPlayer("red");
+        CheckersView view = new CheckersView(game, computer);
 
         Label playerLabel = new Label("Player: " + userManager.getCurrentUser().getUsername());
 
         Button newGameButton = new Button("New Game");
         newGameButton.setOnAction(e -> showGameScreen());
+
+        Button saveButton = new Button("Save Game");
+        saveButton.setOnAction(e -> saveGame(game));
+
+        Button replayButton = new Button("Replay Game");
+        replayButton.setOnAction(e -> showReplayScreen());
 
         Button logoutButton = new Button("Logout");
         logoutButton.setOnAction(e -> logout());
@@ -97,7 +106,7 @@ public class CheckersApp extends Application {
         layout.setTop(topBar);
         layout.setCenter(view.getGrid());
 
-        stage.setScene(new Scene(layout, 400, 450));
+        stage.setScene(new Scene(layout, 480, 500));
         stage.setTitle("Checkers Game");
     }
 
@@ -110,4 +119,57 @@ public class CheckersApp extends Application {
     public static void main(String[] args) {
         launch(args);
     }
+
+    private void saveGame(CheckersGame game){
+        try {
+            game.getRecorder().saveGameToFile("game.txt");
+            new Alert(Alert.AlertType.INFORMATION, "Game saved successfully!").showAndWait();
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.ERROR, "Could not save game.").showAndWait();
+        }
+    }
+
+    private void showReplayScreen(){
+        try{
+            replay = new Replay("game.txt");
+        }catch(IOException e){
+            new Alert(Alert.AlertType.ERROR, "No save found.").showAndWait();
+            return;
+        }
+
+        CheckersView view = new CheckersView(replay.getGame());
+
+        //replay does not respond to clicks
+        view.getGrid().setMouseTransparent(true);
+
+        Label progress = new Label("Move: 0/" + replay.getTotalMoves());
+
+        Button nextButton = new Button("Next Move");
+        nextButton.setOnAction(e -> {
+            replay.stepForward();
+            view.updateView();
+            progress.setText("Move: " + replay.getCurrentMoveIndex() + "/" + replay.getTotalMoves());
+        });
+
+        Button restartButton = new Button("Restart");
+        restartButton.setOnAction(e -> showReplayScreen());
+
+        Button backButton = new Button("Back");
+        backButton.setOnAction(e -> showMenuScreen());
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox topBar = new HBox(10, progress, spacer, nextButton, restartButton, backButton);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(8));
+
+        BorderPane layout = new BorderPane();
+        layout.setTop(topBar);
+        layout.setCenter(view.getGrid());
+
+        stage.setScene(new Scene(layout, 480, 500));
+        stage.setTitle("Checkers Game Replay");
+    }
+
 }

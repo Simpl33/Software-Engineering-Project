@@ -10,17 +10,23 @@ public class CheckersView {
     private CheckersGame game;
     private CheckersBoard board;
     private GridPane grid;
+    private ComputerPlayer computer;
 
     public CheckersView(CheckersGame game) {
+        this(game, null);//no comp used
+    }
+
+    public CheckersView(CheckersGame game, ComputerPlayer computer) {
         this.game = game;
         this.board = game.getBoard();
+        this.computer = computer;
         this.grid = new GridPane();
 
         updateView();
     }
 
     // Creates and updates the checkerboard
-    private void updateView() {
+    public void updateView() {
 
         // Clear the old board before updating
         grid.getChildren().clear();
@@ -52,6 +58,12 @@ public class CheckersView {
                     }
 
                     stack.getChildren().add(checker);
+                    //marks king
+                    if (piece.isKing()) {
+                        Circle crown = new Circle(8);
+                        crown.setFill(Color.GOLD);
+                        stack.getChildren().add(crown);
+                    }
                 }
 
                 // Clickable tile
@@ -63,6 +75,10 @@ public class CheckersView {
 
                 tile.setOnMouseClicked(e -> {
                     game.handlePieceClicked(tile);
+
+                    if (computer != null){
+                        computer.playTurn(game);
+                    }
                     updateView();
                 });
 
