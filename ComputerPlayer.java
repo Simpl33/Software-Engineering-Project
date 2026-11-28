@@ -50,7 +50,7 @@ public class ComputerPlayer{
                 //tries one square and two square diagonal moves in every direction
                 for (int distance = 1; distance <= 2; distance++){
                     for (int rowStep = -1; rowStep <=1; rowStep += 2){
-                        for (int colStep = -1; colStep <=1; colSTep += 2){
+                        for (int colStep = -1; colStep <=1; colStep += 2){
 
                             int endRow = row + rowStep * distance;
                             int endCol = col + colStep * distance;
@@ -88,7 +88,7 @@ public class ComputerPlayer{
         ArrayList<Move> captures = new ArrayList<>();
 
         for (Move move : legalMoves){
-            Piece piece = board.getPiece(move.getStartRow(), moce.getStartCol());
+            Piece piece = board.getPiece(move.getStartRow(), move.getStartCol());
 
             if (validator.isCaptureMove(move, piece, board)){
                 captures.add(move);
@@ -102,13 +102,13 @@ public class ComputerPlayer{
 
     //plays a full turn for the computer, returns false if not the comps turn or no legal moves
     public boolean playTurn(CheckersGame game){
-        if (game.isOver() || !game.getCurrentPlayer().equals(color)){
+        if (game.isGameOver() || !game.getCurrentPlayer().equals(color)){
             return false;
         }
 
         Move move = chooseMove(game);
 
-        of (move == null || !game.makeMove(move)){
+        if (move == null || !game.makeMove(move)){
             return false;
         }
 
