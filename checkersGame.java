@@ -32,7 +32,6 @@ public class CheckersGame {
         //check if the move follows the rules
 
         if (!validator.isValidMove(move, board, currentPlayer)) {
-            System.out.println("Fail!");
             return false;
         }
 
@@ -51,7 +50,6 @@ public class CheckersGame {
         boolean capture = validator.isCaptureMove(move, piece, board);
 
         //move the piece
-        System.out.println("Success!");
         board.movePiece(startRow, startCol, endRow, endCol);
 
         //if it is a capture, remove the piece
@@ -147,15 +145,21 @@ public class CheckersGame {
         return recorder;
     }
 
-    
+    // Handles clicks that are made on the board and makes sure that moves are attempted 
+    // only when clicking on pieces
     public void handlePieceClicked(Tile tile){
         if (firstClick){
             startRow = tile.getRow();
             startCol = tile.getCol();
-            firstClick = false;
+            // Determines if there is a piece owned by the current player to be moved
+            if (board.getPiece(startRow, startCol) != null){
+                if(board.getPiece(startRow, startCol).getColor() == currentPlayer){
+                    firstClick = false;
+                }
+            }
         } else {
+            // Attempts to make the requested move
             Move move = new Move(startRow, startCol, tile.getRow(), tile.getCol());
-            System.out.println(tile.getRow() + ", " + tile.getCol() );
             this.makeMove(move);
             firstClick = true;
         }

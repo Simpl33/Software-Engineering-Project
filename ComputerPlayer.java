@@ -10,12 +10,11 @@ public class ComputerPlayer{
     private moveValidator validator;
     
     //used to pick between moves
-    private Random random;
+    private Random random = new Random();
 
-    //constructor that lets a random be passed in(makes testing easier)
-    public ComputerPlayer(String color, Random random){
+    //constructor that sets the color of the computer player
+    public ComputerPlayer(String color){
         this.color = color;
-        this.random = random;
         this.validator = new moveValidator();
     }
 

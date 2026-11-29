@@ -13,8 +13,10 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
-import java.io.IOException;
 import javafx.scene.control.Alert;
+import java.io.IOException;
+
+
 
 // This class represents the main application for the Checkers game. 
 // It manages the different views (login, menu, and game) and handles user 
@@ -56,15 +58,19 @@ public class CheckersApp extends Application {
         Label welcome = new Label("Welcome, " + username + "!");
         welcome.setFont(Font.font("System", FontWeight.BOLD, 20));
 
-        Button newGameButton = new Button("Start New Game");
+        Button newComGameButton = new Button("Start New Game vs. COM");
+        newComGameButton.setPrefWidth(160);
+        newComGameButton.setOnAction(e -> showGameScreen(true));
+
+        Button newGameButton = new Button("Start New Game vs. Player");
         newGameButton.setPrefWidth(160);
-        newGameButton.setOnAction(e -> showGameScreen());
+        newGameButton.setOnAction(e -> showGameScreen(false));
 
         Button logoutButton = new Button("Logout");
         logoutButton.setPrefWidth(160);
         logoutButton.setOnAction(e -> logout());
 
-        VBox menu = new VBox(15, welcome, newGameButton, logoutButton);
+        VBox menu = new VBox(15, welcome, newGameButton, newComGameButton, logoutButton);
         menu.setAlignment(Pos.CENTER);
         menu.setPadding(new Insets(30));
 
@@ -76,21 +82,31 @@ public class CheckersApp extends Application {
     // It creates an instance of CheckersGame and CheckersView, sets up a top bar with the 
     // player's username, buttons for starting a new game and logging out, and arranges the 
     // layout using a BorderPane.
-    private void showGameScreen() {
+    private void showGameScreen(boolean com) {
         CheckersGame game = new CheckersGame();
         ComputerPlayer computer = new ComputerPlayer("red");
-        CheckersView view = new CheckersView(game, computer);
+        CheckersView view;
+
+        // Lets the player choose player vs. player or player vs. computer
+        if(com == true){
+            view = new CheckersView(game, computer);
+        } else {
+            view = new CheckersView(game);
+        }
 
         Label playerLabel = new Label("Player: " + userManager.getCurrentUser().getUsername());
 
-        Button newGameButton = new Button("New Game");
-        newGameButton.setOnAction(e -> showGameScreen());
+        Button newComGameButton = new Button("vs. COM");
+        newComGameButton.setOnAction(e -> showGameScreen(true));
+
+        Button newGameButton = new Button("vs. Player");
+        newGameButton.setOnAction(e -> showGameScreen(false));
 
         Button saveButton = new Button("Save Game");
         saveButton.setOnAction(e -> saveGame(game));
 
         Button replayButton = new Button("Replay Game");
-        replayButton.setOnAction(e -> showReplayScreen());
+        replayButton.setOnAction(e -> showReplayScreen(game, null));
 
         Button logoutButton = new Button("Logout");
         logoutButton.setOnAction(e -> logout());
@@ -98,7 +114,7 @@ public class CheckersApp extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox topBar = new HBox(10, playerLabel, spacer, newGameButton, logoutButton);
+        HBox topBar = new HBox(10, playerLabel, spacer, saveButton, replayButton, newGameButton, newComGameButton, logoutButton);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(8));
 
@@ -110,7 +126,8 @@ public class CheckersApp extends Application {
         stage.setTitle("Checkers Game");
     }
 
-    //This method handles the logout process by calling the logoutUser method of the UserManager and then displaying the login screen again.
+    //This method handles the logout process by calling the logoutUser method of the UserManager and 
+    // then displaying the login screen again.
     private void logout() {
         userManager.logoutUser();
         showLoginScreen();
@@ -120,21 +137,25 @@ public class CheckersApp extends Application {
         launch(args);
     }
 
+    // Saves the current games moves to a file named game.txt
     private void saveGame(CheckersGame game){
         try {
-            game.getRecorder().saveGameToFile("game.txt");
+            game.getRecorder().saveToFile("game.txt");
             new Alert(Alert.AlertType.INFORMATION, "Game saved successfully!").showAndWait();
         } catch (IOException e) {
             new Alert(Alert.AlertType.ERROR, "Could not save game.").showAndWait();
         }
     }
 
-    private void showReplayScreen(){
-        try{
-            replay = new Replay("game.txt");
-        }catch(IOException e){
-            new Alert(Alert.AlertType.ERROR, "No save found.").showAndWait();
-            return;
+    // displays the replay screen and creates buttons for reviewing a saved replay, going to the next move, 
+    // restarting the replay, and backing out of the replay.
+    private void showReplayScreen(CheckersGame game, String filename){
+        GameReplay replay;
+
+        if(filename == null){
+            replay = new GameReplay(game.getRecorder(), game);
+        } else {
+            replay = new GameReplay(game.getRecorder(), filename);
         }
 
         CheckersView view = new CheckersView(replay.getGame());
@@ -151,8 +172,11 @@ public class CheckersApp extends Application {
             progress.setText("Move: " + replay.getCurrentMoveIndex() + "/" + replay.getTotalMoves());
         });
 
+        Button savedGameButton = new Button("Saved Game");
+        savedGameButton.setOnAction(e -> showReplayScreen(game, "game.txt"));
+
         Button restartButton = new Button("Restart");
-        restartButton.setOnAction(e -> showReplayScreen());
+        restartButton.setOnAction(e -> showReplayScreen(game, null));
 
         Button backButton = new Button("Back");
         backButton.setOnAction(e -> showMenuScreen());
@@ -160,7 +184,7 @@ public class CheckersApp extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox topBar = new HBox(10, progress, spacer, nextButton, restartButton, backButton);
+        HBox topBar = new HBox(10, progress, spacer, savedGameButton, nextButton, restartButton, backButton);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(8));
 
@@ -170,6 +194,8 @@ public class CheckersApp extends Application {
 
         stage.setScene(new Scene(layout, 480, 500));
         stage.setTitle("Checkers Game Replay");
+
+        
     }
 
 }

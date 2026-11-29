@@ -12,7 +12,6 @@ public class moveValidator{
 
         //making sure the locations are on the board
         if (!board.isInsideBoard(startRow, startCol) || !board.isInsideBoard(endRow, endCol)){
-            System.out.println("Outside board");
             return false;
         } 
 
@@ -20,19 +19,16 @@ public class moveValidator{
         Piece piece = board.getPiece(startRow, startCol);
 
         if (piece == null){
-            System.out.println("no piece");
             return false;
         }
 
         //checks to see if the piece belongs to the current player
         if (!piece.getColor().equals(curentPlayer)){
-            System.out.println("Wrong player");
             return false;
         }
 
         //checks to see if the ending square is empty
         if (board.getPiece(endRow, endCol) != null){
-            System.out.println("Space filled");
             return false;
         }
 
@@ -59,7 +55,6 @@ public class moveValidator{
 
         //move must only be exactly one column diagonally
         if (Math.abs(colChange) != 1){
-            System.out.println("ColChange error");
             return false;
         }
 
@@ -114,7 +109,6 @@ public class moveValidator{
             return rowChange > 0;
         }
         if (piece.getColor().equals("black")){
-            System.out.println("Test");
             return rowChange < 0;
         }
         
@@ -127,9 +121,11 @@ public class moveValidator{
         return piece.isKing();
     }
 
+    // Checks to see if any piece on the board has a capture available
     public boolean anyCaptureAvailable(String currentPlayer, CheckersBoard board){
         for(int row = 0; row < 8; row++){
             for(int col = 0; col < 8; col++){
+                // Checks if there is a piece and if that piece is the current player's color
                 if (board.getPiece(row, col) != null){
                     if(board.getPiece(row, col).getColor().equals(currentPlayer)){
                         if(hasCaptureAvailable(board.getPiece(row, col), row, col, board)){
@@ -144,6 +140,7 @@ public class moveValidator{
         return false;
     }
 
+    // Checks to see if a specific piece has a capture available
     public boolean hasCaptureAvailable(Piece piece, int row, int col, CheckersBoard board){
 
         int[][] directions = {

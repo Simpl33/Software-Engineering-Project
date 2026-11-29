@@ -63,7 +63,6 @@ public class CheckersBoard {
         board[startRow][startCol] = null;
 
         // returns true because the piece was moved
-        System.out.println("Success 2!");
         return true;
     }
 

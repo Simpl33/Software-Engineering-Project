@@ -1,4 +1,5 @@
 
+import javafx.scene.control.Alert;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -86,6 +87,10 @@ public class CheckersView {
 
                 grid.add(stack, col, row);
             }
+        }
+
+        if(game.isGameOver()){
+            new Alert(Alert.AlertType.INFORMATION, "Winner: " + game.getWinner() + "\nYou can now restart the game").showAndWait();
         }
     }
 

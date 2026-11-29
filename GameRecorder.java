@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameRecorder{
-//stores every move in the order of play
-private ArrayList<Move> moves;
+    //stores every move in the order of play
+    private ArrayList<Move> moves;
 
     //create an empty recording
     public GameRecorder(){
@@ -45,7 +45,7 @@ private ArrayList<Move> moves;
     }
 
     //reads a saved game from txt file and returns recorder
-    public static GameRecorder loadFromFile(String filename) throws IOException{
+    public GameRecorder loadFromFile(String filename) throws IOException{
         GameRecorder recorder = new GameRecorder();
 
         try(BufferedReader reader = new BufferedReader(new FileReader(filename))){
@@ -74,9 +74,10 @@ private ArrayList<Move> moves;
                     ));
                 } catch (NumberFormatException e){
                     throw new IOException("Bad move line: " + line);
-                }
+                } 
             }
+            return recorder;
         }
-        return recorder;
+        
     }
 }

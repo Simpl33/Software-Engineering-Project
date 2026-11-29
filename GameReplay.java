@@ -12,6 +12,7 @@ public class GameReplay{
     //the index of the next move to play
     private int position;
 
+
     //constructor that creates a replay from a list of moves
     public GameReplay(List<Move> moves){
         this.moves = moves;
@@ -19,13 +20,21 @@ public class GameReplay{
     }
 
     //constructor that creates a replay from a record
-    public GameReplay(GameRecorder recorder){
+    public GameReplay(GameRecorder recorder, CheckersGame game){
+        this.game = game;
         this(recorder.getMoves());
     }
 
     //creates a replay from a saved game file
-    public static GameReplay fromFile(String filename) throws IOException{
-        return new GameReplay(GameRecorder.loadFromFile(filename));
+    public GameReplay(GameRecorder recorder, String filename){
+        GameRecorder fileRecord = new GameRecorder();
+        try{
+            fileRecord = recorder.loadFromFile(filename);
+        }catch(IOException e){
+            System.out.println("File not found");
+        }
+        
+        this(fileRecord.getMoves());
     }
 
     //returns true if there are still moves left to play
@@ -64,7 +73,7 @@ public class GameReplay{
     }
 
     //returns how many moves have been played so far
-    public int getPosition(){
+    public int getCurrentMoveIndex(){
         return position;
     }
 
