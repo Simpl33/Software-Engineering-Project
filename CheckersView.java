@@ -1,10 +1,11 @@
-
-import javafx.scene.control.Alert;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 
 public class CheckersView {
 
@@ -13,26 +14,33 @@ public class CheckersView {
     private GridPane grid;
     private ComputerPlayer computer;
 
+    // Player vs. player
     public CheckersView(CheckersGame game) {
-        this(game, null);//no comp used
-    }
-
-    public CheckersView(CheckersGame game, ComputerPlayer computer) {
         this.game = game;
         this.board = game.getBoard();
-        this.computer = computer;
         this.grid = new GridPane();
+        this.computer = null;
 
         updateView();
     }
 
-    // Creates and updates the checkerboard
+    // Player vs. computer
+    public CheckersView(CheckersGame game, ComputerPlayer computer) {
+        this.game = game;
+        this.board = game.getBoard();
+        this.grid = new GridPane();
+        this.computer = computer;
+
+        updateView();
+    }
+
+    // Redraws the checkerboard
     public void updateView() {
 
-        // Clear the old board before updating
         grid.getChildren().clear();
 
         for (int row = 0; row < 8; row++) {
+
             for (int col = 0; col < 8; col++) {
 
                 StackPane stack = new StackPane();
@@ -50,6 +58,7 @@ public class CheckersView {
                 Piece piece = board.getPiece(row, col);
 
                 if (piece != null) {
+
                     Circle checker = new Circle(20);
 
                     if (piece.getColor().equals("black")) {
@@ -59,38 +68,64 @@ public class CheckersView {
                     }
 
                     stack.getChildren().add(checker);
-                    //marks king
+
+                    // Show a K on king pieces
                     if (piece.isKing()) {
-                        Circle crown = new Circle(8);
-                        crown.setFill(Color.GOLD);
-                        stack.getChildren().add(crown);
+                        Text kingText = new Text("K");
+                        kingText.setFill(Color.WHITE);
+                        kingText.setFont(
+                            Font.font(
+                                "System",
+                                FontWeight.BOLD,
+                                18
+                            )
+                        );
+
+                        stack.getChildren().add(kingText);
                     }
                 }
 
-                // Clickable tile
                 Tile tile = new Tile(row, col);
 
-                // Make the entire square clickable
-                tile.setPrefSize(50, 50);
-                tile.setPickOnBounds(true);
-
                 tile.setOnMouseClicked(e -> {
+
+                    // Human clicks are ignored after the game ends
+                    if (game.isGameOver()) {
+                        return;
+                    }
+
+                    // In computer mode, the human should not
+                    // make moves during the computer's turn
+                    if (computer != null &&
+                        game.getCurrentPlayer()
+                            .equals(computer.getColor())) {
+
+                        return;
+                    }
+
                     game.handlePieceClicked(tile);
 
-                    if (computer != null){
-                        computer.playTurn(game);
-                    }
                     updateView();
+
+                    /*
+                     * If playing against the computer,
+                     * let the computer complete its turn.
+                     */
+                    if (computer != null &&
+                        !game.isGameOver() &&
+                        game.getCurrentPlayer()
+                            .equals(computer.getColor())) {
+
+                        computer.playTurn(game);
+
+                        updateView();
+                    }
                 });
 
                 stack.getChildren().add(tile);
 
                 grid.add(stack, col, row);
             }
-        }
-
-        if(game.isGameOver()){
-            new Alert(Alert.AlertType.INFORMATION, "Winner: " + game.getWinner() + "\nYou can now restart the game").showAndWait();
         }
     }
 

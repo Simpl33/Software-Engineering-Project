@@ -10,75 +10,146 @@ public class CheckersGame {
     private int startCol;
     private GameRecorder recorder;
 
+    // Used when a player must continue a multiple jump
+    private boolean multipleJumpRequired;
+    private int jumpRow;
+    private int jumpCol;
+
     public CheckersGame() {
         board = new CheckersBoard();
         validator = new moveValidator();
         recorder = new GameRecorder();
-        
+
         currentPlayer = "black";
         firstClick = true;
         gameOver = false;
         winner = null;
+
         startRow = 0;
         startCol = 0;
+
+        multipleJumpRequired = false;
+        jumpRow = -1;
+        jumpCol = -1;
     }
 
     public boolean makeMove(Move move) {
-        //do not allow moves after the game is over
+
+        // Do not allow moves after the game is over
         if (gameOver) {
             return false;
         }
 
-        //check if the move follows the rules
+        // If a multiple jump is required,
+        // the same piece must continue
+        if (multipleJumpRequired) {
+            if (move.getStartRow() != jumpRow
+                    || move.getStartCol() != jumpCol) {
 
-        if (!validator.isValidMove(move, board, currentPlayer)) {
-            return false;
+                return false;
+            }
         }
 
-        recorder.recordMove(move);
+        // Make sure the move follows the rules
+        if (!validator.isValidMove(
+                move,
+                board,
+                currentPlayer)) {
+
+            return false;
+        }
 
         int startRow = move.getStartRow();
         int startCol = move.getStartCol();
         int endRow = move.getEndRow();
         int endCol = move.getEndCol();
 
+        Piece piece =
+            board.getPiece(startRow, startCol);
 
-        //save the piece that is being moved
-        Piece piece = board.getPiece(startRow, startCol);
+        boolean capture =
+            validator.isCaptureMove(
+                move,
+                piece,
+                board
+            );
 
-        //check if the new move is a capture
-        boolean capture = validator.isCaptureMove(move, piece, board);
+        // Move the piece
+        boolean moved =
+            board.movePiece(
+                startRow,
+                startCol,
+                endRow,
+                endCol
+            );
 
-        //move the piece
-        board.movePiece(startRow, startCol, endRow, endCol);
-
-        //if it is a capture, remove the piece
-        if (capture) {
-            int middleRow = (startRow + endRow) /2;
-            int middleCol = (startCol + endCol) /2;
-            board.removePiece(middleRow, middleCol);
-
-            // Checks to see if the current player can capture multiple pieces
-            if(validator.hasCaptureAvailable(board.getPiece(endRow, endCol), endRow, endCol, board)){
-                return true;
-            }
+        if (!moved) {
+            return false;
         }
-        
 
-        //check if the piece should be kinged
+        // Record only successful moves
+        recorder.recordMove(move);
+
+        // Remove captured piece
+        if (capture) {
+
+            int middleRow =
+                (startRow + endRow) / 2;
+
+            int middleCol =
+                (startCol + endCol) / 2;
+
+            board.removePiece(
+                middleRow,
+                middleCol
+            );
+        }
+
+        // Check whether the piece became a king
         checkForKing(piece, endRow);
 
-        //check if someone won
+        // Check whether someone has no pieces left
         checkWin();
 
-        //switch players only if the game is still running
-        if (!gameOver) {
-            switchTurn();
+        if (gameOver) {
+            multipleJumpRequired = false;
+            return true;
         }
-    return true;
+
+        /*
+         * If this was a capture and the same piece
+         * can capture again, keep the same turn.
+         */
+        if (capture
+                && validator.hasCaptureAvailable(
+                    board.getPiece(endRow, endCol),
+                    endRow,
+                    endCol,
+                    board)) {
+
+            multipleJumpRequired = true;
+            jumpRow = endRow;
+            jumpCol = endCol;
+
+            return true;
+        }
+
+        // Multiple jump is finished
+        multipleJumpRequired = false;
+        jumpRow = -1;
+        jumpCol = -1;
+
+        // Switch to the other player
+        switchTurn();
+
+        // Check whether the new player has any legal moves
+        checkForNoLegalMoves();
+
+        return true;
     }
 
     public void switchTurn() {
+
         if (currentPlayer.equals("black")) {
             currentPlayer = "red";
         } else {
@@ -90,78 +161,273 @@ public class CheckersGame {
         return currentPlayer;
     }
 
-    public void checkForKing(Piece piece, int row) {
+    public void checkForKing(
+            Piece piece,
+            int row) {
 
-        if (piece.getColor().equals("black") && row ==7) {
+        if (piece == null) {
+            return;
+        }
+
+        if (piece.getColor().equals("black")
+                && row == 7) {
+
             piece.setKing(true);
-        } else if (piece.getColor().equals("red") && row == 0) {
+
+        } else if (
+            piece.getColor().equals("red")
+            && row == 0) {
+
             piece.setKing(true);
         }
     }
 
-    public void checkWin(){
+    // Checks whether either player has no pieces left
+    public void checkWin() {
+
         int redPieces = 0;
         int blackPieces = 0;
 
-        for (int row = 0; row < 8; row++){
-            for (int col = 0; col < 8; col++){
-                Piece piece = board.getPiece(row, col);
-                if (piece != null){
-                    if (piece.getColor().equals("red")){
+        for (int row = 0; row < 8; row++) {
+
+            for (int col = 0; col < 8; col++) {
+
+                Piece piece =
+                    board.getPiece(row, col);
+
+                if (piece != null) {
+
+                    if (piece.getColor().equals("red")) {
                         redPieces++;
-                    }else if (piece.getColor().equals("black")){
+
+                    } else if (
+                        piece.getColor().equals("black")) {
+
                         blackPieces++;
                     }
                 }
             }
         }
-        if (redPieces == 0){
+
+        if (redPieces == 0) {
             gameOver = true;
             winner = "black";
         }
 
-        if (blackPieces == 0){
+        if (blackPieces == 0) {
             gameOver = true;
             winner = "red";
         }
-
-       
-        
     }
 
-    public boolean isGameOver(){
+    /*
+     * Checks whether a player has at least
+     * one legal move available.
+     */
+    public boolean hasLegalMove(String player) {
+
+        for (int row = 0; row < 8; row++) {
+
+            for (int col = 0; col < 8; col++) {
+
+                Piece piece =
+                    board.getPiece(row, col);
+
+                if (piece == null
+                        || !piece.getColor().equals(player)) {
+
+                    continue;
+                }
+
+                /*
+                 * Check possible one-square moves
+                 * and two-square capture moves.
+                 */
+                for (int distance = 1;
+                     distance <= 2;
+                     distance++) {
+
+                    for (int rowStep = -1;
+                         rowStep <= 1;
+                         rowStep += 2) {
+
+                        for (int colStep = -1;
+                             colStep <= 1;
+                             colStep += 2) {
+
+                            int endRow =
+                                row + rowStep * distance;
+
+                            int endCol =
+                                col + colStep * distance;
+
+                            if (!board.isInsideBoard(
+                                    endRow,
+                                    endCol)) {
+
+                                continue;
+                            }
+
+                            Move move =
+                                new Move(
+                                    row,
+                                    col,
+                                    endRow,
+                                    endCol
+                                );
+
+                            if (validator.isValidMove(
+                                    move,
+                                    board,
+                                    player)) {
+
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /*
+     * Ends the game if the player whose
+     * turn it is has no legal moves.
+     */
+    private void checkForNoLegalMoves() {
+
+        if (!hasLegalMove(currentPlayer)) {
+
+            gameOver = true;
+
+            if (currentPlayer.equals("black")) {
+                winner = "red";
+            } else {
+                winner = "black";
+            }
+        }
+    }
+
+    public boolean isGameOver() {
         return gameOver;
     }
 
-    public String getWinner(){
+    public String getWinner() {
         return winner;
     }
 
-    public CheckersBoard getBoard(){
+    public CheckersBoard getBoard() {
         return board;
     }
 
-    public GameRecorder getRecorder(){
+    public GameRecorder getRecorder() {
         return recorder;
     }
 
-    // Handles clicks that are made on the board and makes sure that moves are attempted 
-    // only when clicking on pieces
-    public void handlePieceClicked(Tile tile){
-        if (firstClick){
-            startRow = tile.getRow();
-            startCol = tile.getCol();
-            // Determines if there is a piece owned by the current player to be moved
-            if (board.getPiece(startRow, startCol) != null){
-                if(board.getPiece(startRow, startCol).getColor() == currentPlayer){
-                    firstClick = false;
+    // Returns how many pieces of a color remain
+    public int getPieceCount(String color) {
+
+        int count = 0;
+
+        for (int row = 0; row < 8; row++) {
+
+            for (int col = 0; col < 8; col++) {
+
+                Piece piece =
+                    board.getPiece(row, col);
+
+                if (piece != null
+                        && piece.getColor().equals(color)) {
+
+                    count++;
                 }
             }
+        }
+
+        return count;
+    }
+
+    // Returns how many pieces of a color were captured
+    public int getCapturedCount(String color) {
+
+        return 12 - getPieceCount(color);
+    }
+
+    public boolean isMultipleJumpRequired() {
+        return multipleJumpRequired;
+    }
+
+    // Handles clicks on the checkerboard
+    public void handlePieceClicked(Tile tile) {
+
+        if (gameOver) {
+            return;
+        }
+
+        if (firstClick) {
+
+            startRow = tile.getRow();
+            startCol = tile.getCol();
+
+            Piece selectedPiece =
+                board.getPiece(
+                    startRow,
+                    startCol
+                );
+
+            if (selectedPiece == null) {
+                return;
+            }
+
+            /*
+             * During a multiple jump,
+             * only the same piece can continue.
+             */
+            if (multipleJumpRequired) {
+
+                if (startRow != jumpRow
+                        || startCol != jumpCol) {
+
+                    return;
+                }
+            }
+
+            if (selectedPiece
+                    .getColor()
+                    .equals(currentPlayer)) {
+
+                firstClick = false;
+            }
+
         } else {
-            // Attempts to make the requested move
-            Move move = new Move(startRow, startCol, tile.getRow(), tile.getCol());
-            this.makeMove(move);
-            firstClick = true;
+
+            Move move =
+                new Move(
+                    startRow,
+                    startCol,
+                    tile.getRow(),
+                    tile.getCol()
+                );
+
+            boolean moved =
+                makeMove(move);
+
+            /*
+             * If another jump is required,
+             * keep the same piece selected.
+             */
+            if (moved && multipleJumpRequired) {
+
+                startRow = jumpRow;
+                startCol = jumpCol;
+                firstClick = false;
+
+            } else {
+
+                firstClick = true;
+            }
         }
     }
 }

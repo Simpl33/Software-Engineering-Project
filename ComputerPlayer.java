@@ -1,66 +1,117 @@
 import java.util.ArrayList;
 import java.util.Random;
 
-public class ComputerPlayer{
+public class ComputerPlayer {
 
-    //the color the computer is playing
+    // The color the computer is playing
     private String color;
 
-    //used to check if the moves are legal
+    // Used to check whether moves are legal
     private moveValidator validator;
-    
-    //used to pick between moves
-    private Random random = new Random();
 
-    //constructor that sets the color of the computer player
-    public ComputerPlayer(String color){
+    // Used when choosing between equally valid moves
+    private Random random;
+
+    public ComputerPlayer(String color) {
         this.color = color;
         this.validator = new moveValidator();
+        this.random = new Random();
     }
 
-    //returns the color the computer is playing
-    public String getColor(){
+    public String getColor() {
         return color;
     }
 
-    //returns every legal move the computer has right now
-    public ArrayList<Move> getLegalMoves(CheckersGame game){
+    // Returns every legal move available to the computer
+    public ArrayList<Move> getLegalMoves(CheckersGame game) {
         return getLegalMoves(game, -1, -1);
-    
     }
 
-    //returns every legal move for the computer
-    private ArrayList<Move> getLegalMoves(CheckersGame game, int onlyRow, int onlyCol){
+    /*
+     * Returns legal moves.
+     *
+     * If onlyRow and onlyCol are supplied,
+     * only that piece is checked.
+     * This is used during multiple jumps.
+     */
+    private ArrayList<Move> getLegalMoves(
+            CheckersGame game,
+            int onlyRow,
+            int onlyCol) {
+
         ArrayList<Move> legalMoves = new ArrayList<>();
+
         CheckersBoard board = game.getBoard();
 
-        for (int row = 0; row < 8; row++){
-            for (int col = 0; col < 8; col++){
-                if (onlyRow != -1 && (row != onlyRow || col != onlyCol)){
+        for (int row = 0; row < 8; row++) {
+
+            for (int col = 0; col < 8; col++) {
+
+                if (onlyRow != -1 &&
+                    (row != onlyRow || col != onlyCol)) {
+
                     continue;
                 }
 
                 Piece piece = board.getPiece(row, col);
 
-                if (piece == null || !piece.getColor().equals(color)){
+                if (piece == null) {
                     continue;
                 }
 
-                //tries one square and two square diagonal moves in every direction
-                for (int distance = 1; distance <= 2; distance++){
-                    for (int rowStep = -1; rowStep <=1; rowStep += 2){
-                        for (int colStep = -1; colStep <=1; colStep += 2){
+                if (!piece.getColor().equals(color)) {
+                    continue;
+                }
 
-                            int endRow = row + rowStep * distance;
-                            int endCol = col + colStep * distance;
+                /*
+                 * Check diagonal moves one or two
+                 * squares away in all directions.
+                 */
+                for (int distance = 1;
+                     distance <= 2;
+                     distance++) {
 
-                            if (!board.isInsideBoard(endRow, endCol) || board.getPiece(endRow, endCol) != null){
+                    for (int rowStep = -1;
+                         rowStep <= 1;
+                         rowStep += 2) {
+
+                        for (int colStep = -1;
+                             colStep <= 1;
+                             colStep += 2) {
+
+                            int endRow =
+                                row + rowStep * distance;
+
+                            int endCol =
+                                col + colStep * distance;
+
+                            if (!board.isInsideBoard(
+                                    endRow,
+                                    endCol)) {
+
                                 continue;
-                            } 
+                            }
 
-                            Move move = new Move (row, col, endRow, endCol);
+                            if (board.getPiece(
+                                    endRow,
+                                    endCol) != null) {
 
-                            if (validator.isValidMove(move, board, color)){
+                                continue;
+                            }
+
+                            Move move =
+                                new Move(
+                                    row,
+                                    col,
+                                    endRow,
+                                    endCol
+                                );
+
+                            if (validator.isValidMove(
+                                    move,
+                                    board,
+                                    color)) {
+
                                 legalMoves.add(move);
                             }
                         }
@@ -68,58 +119,154 @@ public class ComputerPlayer{
                 }
             }
         }
+
         return legalMoves;
-
     }
 
-    //picks a move, returns null if the computer has no legal moves
-    public Move chooseMove(CheckersGame game){
-        return pickMove(game, getLegalMoves(game));
+    // Chooses the best available move
+    public Move chooseMove(CheckersGame game) {
+
+        ArrayList<Move> legalMoves =
+            getLegalMoves(game);
+
+        return pickMove(game, legalMoves);
     }
 
-    //picks a capture if there is one, or picks a random legal move
-    private Move pickMove(CheckersGame game, ArrayList<Move> legalMoves){
-        if (legalMoves.isEmpty()){
+    /*
+     * Priority:
+     *
+     * 1. Capture
+     * 2. Move that creates a king
+     * 3. Any other legal move
+     */
+    private Move pickMove(
+            CheckersGame game,
+            ArrayList<Move> legalMoves) {
+
+        if (legalMoves.isEmpty()) {
             return null;
         }
 
         CheckersBoard board = game.getBoard();
-        ArrayList<Move> captures = new ArrayList<>();
 
-        for (Move move : legalMoves){
-            Piece piece = board.getPiece(move.getStartRow(), move.getStartCol());
+        ArrayList<Move> captures =
+            new ArrayList<>();
 
-            if (validator.isCaptureMove(move, piece, board)){
+        ArrayList<Move> kingMoves =
+            new ArrayList<>();
+
+        for (Move move : legalMoves) {
+
+            Piece piece =
+                board.getPiece(
+                    move.getStartRow(),
+                    move.getStartCol()
+                );
+
+            if (piece == null) {
+                continue;
+            }
+
+            // Captures have first priority
+            if (validator.isCaptureMove(
+                    move,
+                    piece,
+                    board)) {
+
                 captures.add(move);
+                continue;
+            }
+
+            // Moves that create a king have second priority
+            if (!piece.isKing()) {
+
+                if (piece.getColor().equals("red")
+                        && move.getEndRow() == 0) {
+
+                    kingMoves.add(move);
+
+                } else if (
+                    piece.getColor().equals("black")
+                    && move.getEndRow() == 7) {
+
+                    kingMoves.add(move);
+                }
             }
         }
 
-        ArrayList<Move> choices = captures.isEmpty() ? legalMoves : captures;
+        if (!captures.isEmpty()) {
 
-        return choices.get(random.nextInt(choices.size()));
+            return captures.get(
+                random.nextInt(captures.size())
+            );
+        }
+
+        if (!kingMoves.isEmpty()) {
+
+            return kingMoves.get(
+                random.nextInt(kingMoves.size())
+            );
+        }
+
+        return legalMoves.get(
+            random.nextInt(legalMoves.size())
+        );
     }
 
-    //plays a full turn for the computer, returns false if not the comps turn or no legal moves
-    public boolean playTurn(CheckersGame game){
-        if (game.isGameOver() || !game.getCurrentPlayer().equals(color)){
+    /*
+     * Plays the computer's entire turn.
+     *
+     * If a multiple capture is available,
+     * the computer continues using the same piece.
+     */
+    public boolean playTurn(CheckersGame game) {
+
+        if (game.isGameOver()) {
+            return false;
+        }
+
+        if (!game.getCurrentPlayer().equals(color)) {
             return false;
         }
 
         Move move = chooseMove(game);
 
-        if (move == null || !game.makeMove(move)){
+        if (move == null) {
             return false;
         }
 
-        while (!game.isGameOver() && game.getCurrentPlayer().equals(color)){
-            Move next = pickMove(game, getLegalMoves(game, move.getEndRow(), move.getEndCol()));
+        if (!game.makeMove(move)) {
+            return false;
+        }
 
-            if (next == null || !game.makeMove(next)){
+        /*
+         * CheckersGame keeps the computer's turn
+         * when another jump is required.
+         */
+        while (!game.isGameOver()
+                && game.getCurrentPlayer().equals(color)) {
+
+            ArrayList<Move> nextMoves =
+                getLegalMoves(
+                    game,
+                    move.getEndRow(),
+                    move.getEndCol()
+                );
+
+            Move next =
+                pickMove(game, nextMoves);
+
+            if (next == null) {
                 break;
             }
+
+            if (!game.makeMove(next)) {
+                break;
+            }
+
             move = next;
         }
+
         return true;
     }
 }
-

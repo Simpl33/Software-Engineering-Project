@@ -2,6 +2,7 @@ import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
@@ -13,14 +14,10 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
-import javafx.scene.control.Alert;
+
+import java.io.File;
 import java.io.IOException;
 
-
-
-// This class represents the main application for the Checkers game. 
-// It manages the different views (login, menu, and game) and handles user 
-// interactions such as login, registration, starting a new game, and logging out.
 public class CheckersApp extends Application {
 
     private Stage stage;
@@ -32,170 +29,597 @@ public class CheckersApp extends Application {
         System.out.println("JavaFX start method is running");
 
         this.stage = stage;
+
         showLoginScreen();
+
         stage.show();
     }
 
-    // This method displays the login screen by creating an instance of LoginView and
-    // setting it as the scene of the stage. It also sets the title of the stage to indicate
-    // that it is the login screen.
+    // Displays the login and registration screen
     private void showLoginScreen() {
-        LoginView loginView = new LoginView(userManager, this::showMenuScreen);
 
-        StackPane container = new StackPane(loginView.getRoot());
+        LoginView loginView =
+            new LoginView(
+                userManager,
+                this::showMenuScreen
+            );
 
-        stage.setScene(new Scene(container, 400, 450));
-        stage.setTitle("Checkers Game - Login");
+        StackPane container =
+            new StackPane(
+                loginView.getRoot()
+            );
+
+        stage.setScene(
+            new Scene(
+                container,
+                400,
+                450
+            )
+        );
+
+        stage.setTitle(
+            "Checkers Game - Login"
+        );
     }
 
-    // This method displays the menu screen after a successful login. 
-    // It retrieves the current user's username from the UserManager and creates a 
-    // welcome message. It also provides buttons for starting a new game and logging out, 
-    // and sets up the layout for the menu screen.
+    // Displays the main menu after login
     private void showMenuScreen() {
-        String username = userManager.getCurrentUser().getUsername();
 
-        Label welcome = new Label("Welcome, " + username + "!");
-        welcome.setFont(Font.font("System", FontWeight.BOLD, 20));
+        String username =
+            userManager
+                .getCurrentUser()
+                .getUsername();
 
-        Button newComGameButton = new Button("Start New Game vs. COM");
-        newComGameButton.setPrefWidth(160);
-        newComGameButton.setOnAction(e -> showGameScreen(true));
+        Label welcome =
+            new Label(
+                "Welcome, "
+                + username
+                + "!"
+            );
 
-        Button newGameButton = new Button("Start New Game vs. Player");
-        newGameButton.setPrefWidth(160);
-        newGameButton.setOnAction(e -> showGameScreen(false));
+        welcome.setFont(
+            Font.font(
+                "System",
+                FontWeight.BOLD,
+                20
+            )
+        );
 
-        Button logoutButton = new Button("Logout");
-        logoutButton.setPrefWidth(160);
-        logoutButton.setOnAction(e -> logout());
+        Button playerGameButton =
+            new Button(
+                "Start New Game vs. Player"
+            );
 
-        VBox menu = new VBox(15, welcome, newGameButton, newComGameButton, logoutButton);
-        menu.setAlignment(Pos.CENTER);
-        menu.setPadding(new Insets(30));
+        playerGameButton.setPrefWidth(200);
 
-        stage.setScene(new Scene(menu, 400, 450));
-        stage.setTitle("Checkers Game - Menu");
+        playerGameButton.setOnAction(
+            e -> showGameScreen(false)
+        );
+
+        Button computerGameButton =
+            new Button(
+                "Start New Game vs. COM"
+            );
+
+        computerGameButton.setPrefWidth(200);
+
+        computerGameButton.setOnAction(
+            e -> showGameScreen(true)
+        );
+
+        Button loadGameButton =
+            new Button(
+                "Load Saved Game"
+            );
+
+        loadGameButton.setPrefWidth(200);
+
+        loadGameButton.setOnAction(
+            e -> loadSavedGame()
+        );
+
+        Button logoutButton =
+            new Button("Logout");
+
+        logoutButton.setPrefWidth(200);
+
+        logoutButton.setOnAction(
+            e -> logout()
+        );
+
+        VBox menu =
+            new VBox(
+                15,
+                welcome,
+                playerGameButton,
+                computerGameButton,
+                loadGameButton,
+                logoutButton
+            );
+
+        menu.setAlignment(
+            Pos.CENTER
+        );
+
+        menu.setPadding(
+            new Insets(30)
+        );
+
+        stage.setScene(
+            new Scene(
+                menu,
+                400,
+                450
+            )
+        );
+
+        stage.setTitle(
+            "Checkers Game - Menu"
+        );
     }
 
-    // This method displays the game screen where the user can play Checkers. 
-    // It creates an instance of CheckersGame and CheckersView, sets up a top bar with the 
-    // player's username, buttons for starting a new game and logging out, and arranges the 
-    // layout using a BorderPane.
-    private void showGameScreen(boolean com) {
-        CheckersGame game = new CheckersGame();
-        ComputerPlayer computer = new ComputerPlayer("red");
+    // Creates a brand-new game
+    private void showGameScreen(
+            boolean computerGame) {
+
+        CheckersGame game =
+            new CheckersGame();
+
+        showGameScreen(
+            game,
+            computerGame
+        );
+    }
+
+    /*
+     * Displays an existing CheckersGame.
+     *
+     * This allows both new games and
+     * loaded games to use the same screen.
+     */
+    private void showGameScreen(
+            CheckersGame game,
+            boolean computerGame) {
+
         CheckersView view;
 
-        // Lets the player choose player vs. player or player vs. computer
-        if(com == true){
-            view = new CheckersView(game, computer);
+        if (computerGame) {
+
+            ComputerPlayer computer =
+                new ComputerPlayer("red");
+
+            view =
+                new CheckersView(
+                    game,
+                    computer
+                );
+
         } else {
-            view = new CheckersView(game);
+
+            view =
+                new CheckersView(game);
         }
 
-        Label playerLabel = new Label("Player: " + userManager.getCurrentUser().getUsername());
+        Label playerLabel =
+            new Label(
+                "Player: "
+                + userManager
+                    .getCurrentUser()
+                    .getUsername()
+            );
 
-        Button newComGameButton = new Button("vs. COM");
-        newComGameButton.setOnAction(e -> showGameScreen(true));
+        Button saveButton =
+            new Button("Save Game");
 
-        Button newGameButton = new Button("vs. Player");
-        newGameButton.setOnAction(e -> showGameScreen(false));
+        saveButton.setOnAction(
+            e -> saveGame(game)
+        );
 
-        Button saveButton = new Button("Save Game");
-        saveButton.setOnAction(e -> saveGame(game));
+        Button statusButton =
+            new Button("Game Status");
 
-        Button replayButton = new Button("Replay Game");
-        replayButton.setOnAction(e -> showReplayScreen(game, null));
+        statusButton.setOnAction(
+            e -> showGameStatus(game)
+        );
 
-        Button logoutButton = new Button("Logout");
-        logoutButton.setOnAction(e -> logout());
+        Button replayButton =
+            new Button("Replay Game");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        replayButton.setOnAction(
+            e -> showReplayScreen(
+                game,
+                null
+            )
+        );
 
-        HBox topBar = new HBox(10, playerLabel, spacer, saveButton, replayButton, newGameButton, newComGameButton, logoutButton);
-        topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setPadding(new Insets(8));
+        Button playerButton =
+            new Button("vs. Player");
 
-        BorderPane layout = new BorderPane();
+        playerButton.setOnAction(
+            e -> showGameScreen(false)
+        );
+
+        Button computerButton =
+            new Button("vs. COM");
+
+        computerButton.setOnAction(
+            e -> showGameScreen(true)
+        );
+
+        Button menuButton =
+            new Button("Menu");
+
+        menuButton.setOnAction(
+            e -> showMenuScreen()
+        );
+
+        Button logoutButton =
+            new Button("Logout");
+
+        logoutButton.setOnAction(
+            e -> logout()
+        );
+
+        Region spacer =
+            new Region();
+
+        HBox.setHgrow(
+            spacer,
+            Priority.ALWAYS
+        );
+
+        HBox topBar =
+            new HBox(
+                8,
+                playerLabel,
+                spacer,
+                saveButton,
+                statusButton,
+                replayButton,
+                playerButton,
+                computerButton,
+                menuButton,
+                logoutButton
+            );
+
+        topBar.setAlignment(
+            Pos.CENTER_LEFT
+        );
+
+        topBar.setPadding(
+            new Insets(8)
+        );
+
+        BorderPane layout =
+            new BorderPane();
+
         layout.setTop(topBar);
-        layout.setCenter(view.getGrid());
 
-        stage.setScene(new Scene(layout, 480, 500));
-        stage.setTitle("Checkers Game");
+        layout.setCenter(
+            view.getGrid()
+        );
+
+        stage.setScene(
+            new Scene(
+                layout,
+                760,
+                500
+            )
+        );
+
+        stage.setTitle(
+            computerGame
+                ? "Checkers Game - vs. Computer"
+                : "Checkers Game - vs. Player"
+        );
     }
 
-    //This method handles the logout process by calling the logoutUser method of the UserManager and 
-    // then displaying the login screen again.
+    // Logs out the current user
     private void logout() {
+
         userManager.logoutUser();
+
         showLoginScreen();
     }
 
-    public static void main(String[] args) {
-        launch(args);
-    }
+    // Saves the current move history
+    private void saveGame(
+            CheckersGame game) {
 
-    // Saves the current games moves to a file named game.txt
-    private void saveGame(CheckersGame game){
         try {
-            game.getRecorder().saveToFile("game.txt");
-            new Alert(Alert.AlertType.INFORMATION, "Game saved successfully!").showAndWait();
+
+            game.getRecorder()
+                .saveToFile(
+                    "game.txt"
+                );
+
+            new Alert(
+                Alert.AlertType.INFORMATION,
+                "Game saved successfully!"
+            ).showAndWait();
+
         } catch (IOException e) {
-            new Alert(Alert.AlertType.ERROR, "Could not save game.").showAndWait();
+
+            new Alert(
+                Alert.AlertType.ERROR,
+                "Could not save game."
+            ).showAndWait();
         }
     }
 
-    // displays the replay screen and creates buttons for reviewing a saved replay, going to the next move, 
-    // restarting the replay, and backing out of the replay.
-    private void showReplayScreen(CheckersGame game, String filename){
+    /*
+     * Loads the saved move history,
+     * rebuilds the board by replaying
+     * those moves, and then opens that
+     * game so play can continue.
+     */
+    private void loadSavedGame() {
+
+        File file =
+            new File("game.txt");
+
+        if (!file.exists()) {
+
+            new Alert(
+                Alert.AlertType.ERROR,
+                "No saved game was found."
+            ).showAndWait();
+
+            return;
+        }
+
+        GameRecorder recorder =
+            new GameRecorder();
+
+        GameReplay replay =
+            new GameReplay(
+                recorder,
+                "game.txt"
+            );
+
+        replay.replayAll();
+
+        CheckersGame loadedGame =
+            replay.getGame();
+
+        showGameScreen(
+            loadedGame,
+            false
+        );
+    }
+
+    // Displays current game information
+    private void showGameStatus(
+            CheckersGame game) {
+
+        int blackRemaining =
+            game.getPieceCount(
+                "black"
+            );
+
+        int redRemaining =
+            game.getPieceCount(
+                "red"
+            );
+
+        int blackCaptured =
+            game.getCapturedCount(
+                "black"
+            );
+
+        int redCaptured =
+            game.getCapturedCount(
+                "red"
+            );
+
+        String status =
+            "Current Turn: "
+            + game.getCurrentPlayer()
+            + "\n\n"
+            + "Black Pieces Remaining: "
+            + blackRemaining
+            + "\n"
+            + "Black Pieces Captured: "
+            + blackCaptured
+            + "\n\n"
+            + "Red Pieces Remaining: "
+            + redRemaining
+            + "\n"
+            + "Red Pieces Captured: "
+            + redCaptured;
+
+        if (game.isGameOver()) {
+
+            status +=
+                "\n\nWinner: "
+                + game.getWinner();
+        }
+
+        Alert alert =
+            new Alert(
+                Alert.AlertType.INFORMATION
+            );
+
+        alert.setTitle(
+            "Game Status"
+        );
+
+        alert.setHeaderText(
+            "Current Game Status"
+        );
+
+        alert.setContentText(
+            status
+        );
+
+        alert.showAndWait();
+    }
+
+    // Displays the replay screen
+    private void showReplayScreen(
+            CheckersGame game,
+            String filename) {
+
         GameReplay replay;
 
-        if(filename == null){
-            replay = new GameReplay(game.getRecorder(), game);
+        if (filename == null) {
+
+            replay =
+                new GameReplay(
+                    game.getRecorder(),
+                    game
+                );
+
         } else {
-            replay = new GameReplay(game.getRecorder(), filename);
+
+            replay =
+                new GameReplay(
+                    game.getRecorder(),
+                    filename
+                );
         }
 
-        CheckersView view = new CheckersView(replay.getGame());
+        CheckersView view =
+            new CheckersView(
+                replay.getGame()
+            );
 
-        //replay does not respond to clicks
-        view.getGrid().setMouseTransparent(true);
+        // Replay board cannot be clicked
+        view.getGrid()
+            .setMouseTransparent(true);
 
-        Label progress = new Label("Move: 0/" + replay.getTotalMoves());
+        Label progress =
+            new Label(
+                "Move: 0/"
+                + replay.getTotalMoves()
+            );
 
-        Button nextButton = new Button("Next Move");
+        Button nextButton =
+            new Button("Next Move");
+
         nextButton.setOnAction(e -> {
-            replay.stepForward();
-            view.updateView();
-            progress.setText("Move: " + replay.getCurrentMoveIndex() + "/" + replay.getTotalMoves());
+
+            boolean moved =
+                replay.stepForward();
+
+            if (moved) {
+
+                view.updateView();
+
+                progress.setText(
+                    "Move: "
+                    + replay
+                        .getCurrentMoveIndex()
+                    + "/"
+                    + replay
+                        .getTotalMoves()
+                );
+
+            } else if (
+                !replay.hasNextMove()) {
+
+                new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Replay complete."
+                ).showAndWait();
+            }
         });
 
-        Button savedGameButton = new Button("Saved Game");
-        savedGameButton.setOnAction(e -> showReplayScreen(game, "game.txt"));
+        Button savedGameButton =
+            new Button("Saved Game");
 
-        Button restartButton = new Button("Restart");
-        restartButton.setOnAction(e -> showReplayScreen(game, null));
+        savedGameButton.setOnAction(
+            e -> {
 
-        Button backButton = new Button("Back");
-        backButton.setOnAction(e -> showMenuScreen());
+                File file =
+                    new File("game.txt");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+                if (!file.exists()) {
 
-        HBox topBar = new HBox(10, progress, spacer, savedGameButton, nextButton, restartButton, backButton);
-        topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setPadding(new Insets(8));
+                    new Alert(
+                        Alert.AlertType.ERROR,
+                        "No saved game was found."
+                    ).showAndWait();
 
-        BorderPane layout = new BorderPane();
+                } else {
+
+                    showReplayScreen(
+                        game,
+                        "game.txt"
+                    );
+                }
+            }
+        );
+
+        Button restartButton =
+            new Button("Restart");
+
+        restartButton.setOnAction(
+            e -> showReplayScreen(
+                game,
+                filename
+            )
+        );
+
+        Button backButton =
+            new Button("Back");
+
+        backButton.setOnAction(
+            e -> showMenuScreen()
+        );
+
+        Region spacer =
+            new Region();
+
+        HBox.setHgrow(
+            spacer,
+            Priority.ALWAYS
+        );
+
+        HBox topBar =
+            new HBox(
+                10,
+                progress,
+                spacer,
+                savedGameButton,
+                nextButton,
+                restartButton,
+                backButton
+            );
+
+        topBar.setAlignment(
+            Pos.CENTER_LEFT
+        );
+
+        topBar.setPadding(
+            new Insets(8)
+        );
+
+        BorderPane layout =
+            new BorderPane();
+
         layout.setTop(topBar);
-        layout.setCenter(view.getGrid());
 
-        stage.setScene(new Scene(layout, 480, 500));
-        stage.setTitle("Checkers Game Replay");
+        layout.setCenter(
+            view.getGrid()
+        );
 
-        
+        stage.setScene(
+            new Scene(
+                layout,
+                600,
+                500
+            )
+        );
+
+        stage.setTitle(
+            "Checkers Game Replay"
+        );
     }
 
+    public static void main(
+            String[] args) {
+
+        launch(args);
+    }
 }

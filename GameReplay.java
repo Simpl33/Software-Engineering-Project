@@ -1,84 +1,100 @@
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
-public class GameReplay{
-    //moves to playback
+public class GameReplay {
+
+    // Moves that will be replayed
     private List<Move> moves;
 
-    //the game the moves are being played on
+    // Fresh game used to replay the recorded moves
     private CheckersGame game;
 
-
-    //the index of the next move to play
+    // Index of the next move to play
     private int position;
 
-
-    //constructor that creates a replay from a list of moves
-    public GameReplay(List<Move> moves){
-        this.moves = moves;
+    // Creates a replay from a list of moves
+    public GameReplay(List<Move> moves) {
+        this.moves = new ArrayList<>(moves);
         reset();
     }
 
-    //constructor that creates a replay from a record
-    public GameReplay(GameRecorder recorder, CheckersGame game){
-        this.game = game;
-        this(recorder.getMoves());
+    // Creates a replay from the current game's recorder
+    public GameReplay(GameRecorder recorder, CheckersGame originalGame) {
+        this.moves = new ArrayList<>(recorder.getMoves());
+        reset();
     }
 
-    //creates a replay from a saved game file
-    public GameReplay(GameRecorder recorder, String filename){
-        GameRecorder fileRecord = new GameRecorder();
-        try{
+    // Creates a replay from a saved game file
+    public GameReplay(GameRecorder recorder, String filename) {
+
+        GameRecorder fileRecord;
+
+        try {
             fileRecord = recorder.loadFromFile(filename);
-        }catch(IOException e){
-            System.out.println("File not found");
+            this.moves = new ArrayList<>(fileRecord.getMoves());
+
+        } catch (IOException e) {
+            System.out.println("Could not load saved game: " + e.getMessage());
+            this.moves = new ArrayList<>();
         }
-        
-        this(fileRecord.getMoves());
+
+        reset();
     }
 
-    //returns true if there are still moves left to play
-    public boolean hasNextMove(){
+    // Returns true if another move is available
+    public boolean hasNextMove() {
         return position < moves.size();
     }
 
-    //plays the next move, returns false if there arent any or if illegal move
-    public boolean stepForward(){
-        if (!hasNextMove()){
+    // Plays the next recorded move
+    public boolean stepForward() {
+
+        if (!hasNextMove()) {
             return false;
         }
 
         Move move = moves.get(position);
-        position++;
 
-        return game.makeMove(move);
+        boolean moved = game.makeMove(move);
+
+        // Only move forward in the replay if the move succeeded
+        if (moved) {
+            position++;
+        }
+
+        return moved;
     }
 
-    //plays all of the remaining moves
-    public void replayAll(){
-        while(hasNextMove()){
-            stepForward();
+    // Plays all remaining moves
+    public void replayAll() {
+
+        while (hasNextMove()) {
+
+            if (!stepForward()) {
+                break;
+            }
         }
     }
 
-    //goes back to starting position of the game
-    public void reset(){
+    // Restarts the replay from a fresh checkerboard
+    public void reset() {
         game = new CheckersGame();
         position = 0;
     }
 
-    //returns the game being replayed, so checkersview can draw it
-    public CheckersGame getGame(){
+    // Returns the game being used for the replay
+    public CheckersGame getGame() {
         return game;
     }
 
-    //returns how many moves have been played so far
-    public int getCurrentMoveIndex(){
+    // Returns the number of moves already replayed
+    public int getCurrentMoveIndex() {
         return position;
     }
 
-    //returns how many moves are in the whole replay
-    public int getTotalMoves(){
+    // Returns the total number of recorded moves
+    public int getTotalMoves() {
         return moves.size();
     }
 }
